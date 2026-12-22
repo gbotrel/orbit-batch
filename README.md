@@ -1,34 +1,42 @@
-# An Unconditional Cube-Root Algorithm for Discrete Logarithms in Finite-Field Subgroups with Suitable Divisors of *r* − 1
+# A General Cube-Root Discrete Logarithm Attack on Pairing-Based Cryptography
 
 **Author:** Gautam Botrel (`gautam.botrel@zclair.io`)<br>
-**Paper:** [**`paper/orbit-batch.pdf`**](paper/orbit-batch.pdf) (30 pages) · [Plain-text abstract](paper/abstract-eprint.txt)
+**Paper:** [**`paper/orbit-batch.pdf`**](paper/orbit-batch.pdf) (15 pages) · [Plain-text abstract](paper/abstract-eprint.txt) · [Verification suite](scripts/README.md)
 
 ---
 
-By compressing multiplicative $`H`$-orbits into Frobenius-descended Gaussian periods and evaluating them along randomized arithmetic progressions via a single rational power series over $`\mathbb{F}_{p}`$, we bypass Gallant's (2010) single-point straight-line program barrier and solve discrete logarithms in $`G \subset \mathbb{F}_{p^{n}}^{\times}`$ unconditionally in $`\tilde{O}(r^{1/3})`$ time from $`(g, g^x)`$ alone.
+We present an unconditional cube-root ($`\widetilde{O}(r^{1/3})`$) *orbit-batching* algorithm for the plain discrete logarithm problem in prime-order-$`r`$ finite-field subgroups, and therefore in the target group of any pairing-based cryptosystem, whenever $`r - 1`$ admits a suitable divisor. Answering an open question of Gallant (2010) on set-orbit distinguishers, we use field addition to compress multiplicative cosets into Frobenius-invariant Gaussian periods and evaluate them in amortized $`\widetilde{O}(1)`$ operations per point along arithmetic progressions via a single rational generating function.
 
-Decoupling the offline and online progressions yields an unconditional preprocessing trade-off:
+Using cyclotomic norm bounds and Teichmüller lifting, the algorithm is unconditional across every characteristic and embedding degree, and extends to an unconditional preprocessing trade-off:
 
 ```math
-P \cdot T_{\mathrm{online}}^{2} = \tilde{O}(r), \qquad P = \tilde{O}(S)
+P \cdot T_{\mathrm{online}}^{2} = \widetilde{O}(r), \qquad P = \widetilde{O}(S)
 ```
 
-which reaches $`\tilde{O}(r^{1/4})`$ worst-case online time across `BLS12`, `BN`, and `BLS24` without smoothness assumptions.
+Across pairing-friendly curve families, polynomial factorizations of $`r(u_0) - 1`$ expose algebraic divisors automatically: smoothness-free $`\widetilde{O}(r^{1/4})`$ online attacks on `BLS12`, `BN`, and `BLS24` ($`\widetilde{O}(r^{3/8})`$ without preprocessing), and $`\widetilde{O}(r^{1/3})`$ attacks without preprocessing on cyclotomic families such as `BW13`, `BW14`, and `BLS18` even for prime seeds, as well as `KSS18`.
 
 > [!NOTE]
-> **Academic Research Notice.** This repository contains theoretical cryptographic research (manuscript and figures) only. **Deployed 255-bit pairing-friendly curves (`BLS12-381`, `BN254`) and standard finite-field DH/DSA subgroups (`RFC 5114` 224–256-bit, `RFC 7919`) remain secure in practice** due to the physical memory barrier ($`S = \Omega(r^{1/3})`$ and $`T \cdot S^{2} = \tilde{O}(r)`$). Standard non-pairing elliptic curves (`secp256k1`, `Curve25519`/`Ed25519`, `P-256`, `Pallas`/`Vesta`) are completely unaffected—Section 4 proves an unconditional obstruction directly on $`E(\mathbb{F}_{q})`$.
+> **Practical Security Notice.** In the standard RAM model, orbit batching drops the asymptotic security of deployed pairing curves such as `BLS12-381` from $`\sim 126`$ bits (Pollard's $`\rho`$ and STNFS) to $`\sim 85`$ bits ($`r^{1/3}`$). However, **deployed 255-bit pairing-friendly curves (`BLS12-381`, `BN254`) remain secure in practice** due to the accompanying physical storage barrier ($`S = \Omega(r^{1/3})`$ and $`T \cdot S^{2} = \widetilde{O}(r)`$). Non-pairing elliptic curves (`secp256k1`, `Curve25519`/`Ed25519`, `P-256`, `Pallas`/`Vesta`) resist rational-series batching unconditionally (Appendix B).
 
 ---
 
-![Three-step batched multiplicative-orbit collision pipeline](paper/assets/fig_pipeline.png)
+![Three-stage orbit-batching pipeline](paper/assets/fig_pipeline.png)
 
-*Three-step rational-series $`\tilde{O}(d + M)`$ batch evaluation pipeline (Sections 1–2).*
+*Three-stage orbit-batching rational-series framework (Sections 1–2).*
 
-![Offline-online preprocessing trade-off exponents](paper/assets/fig_preprocessing.png)
+![Preprocessing trade-off and scaling regimes](paper/assets/fig_preprocessing.png)
 
-*Unconditional offline–online trade-off versus bounded-offline GGM and DLOG Hellman/DP tables (Section 3).*
+*Offline–online preprocessing trade-off and scaling vs. Pollard $\rho$ and STNFS (Sections 4–5).*
 
 ---
+
+## Reproducing Paper Numbers & Verification
+
+Run the standalone zero-dependency Python verification suite (checking Algorithm 1 end-to-end, Teichmüller lifting over $\mathbb{Z}/p^k\mathbb{Z}$, Theorem 5.1 algebraic divisors, Table 3 curve parameters, the verified 118-bit `CP3-240` challenge solution, and Appendix A prime-sum conservation):
+
+```bash
+python3 scripts/verify_paper.py
+```
 
 ## Building the PDF
 
@@ -43,7 +51,7 @@ Compiles [`paper/main.tex`](paper/main.tex) into [`paper/orbit-batch.pdf`](paper
 ```bibtex
 @misc{Botrel26OrbitBatch,
   author       = {Gautam Botrel},
-  title        = {An Unconditional Cube-Root Algorithm for Discrete Logarithms in Finite-Field Subgroups with Suitable Divisors of $r - 1$},
+  title        = {A General Cube-Root Discrete Logarithm Attack on Pairing-Based Cryptography},
   year         = {2026},
   howpublished = {Preprint},
   note         = {\url{https://github.com/gbotrel/orbit-batch}}
@@ -52,4 +60,4 @@ Compiles [`paper/main.tex`](paper/main.tex) into [`paper/orbit-batch.pdf`](paper
 
 ## License
 
-Copyright © 2026 Gautam Botrel. The manuscript, LaTeX source, and figures are licensed under [CC BY 4.0](LICENSE). Any source code released in this repository in the future will carry a separate open-source software license.
+Copyright © 2026 Gautam Botrel. The manuscript, LaTeX source, and figures are licensed under [CC BY 4.0](LICENSE).

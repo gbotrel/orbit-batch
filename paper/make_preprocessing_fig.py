@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
-"""Generate publication-grade preprocessing tradeoff figure (fig_preprocessing.pdf) matching make_figures.py style."""
+"""Generate a clean two-panel vector figure (fig_preprocessing.pdf / assets/fig_preprocessing.png)
+rendered near native LaTeX textwidth (6.5 in) so labels remain crisp and readable.
+Left: Offline-Online Preprocessing Trade-off vs. bounded-offline GGM and DLOG DP tables (3/4, 1/4).
+Right: Cold scaling vs. target-field bit length for k=12 families (BN254, BLS12-381) and BLS24-315.
+"""
 from pathlib import Path
+import math
+import shutil
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -10,108 +16,107 @@ HERE = Path(__file__).resolve().parent
 
 plt.rcParams.update({
     "font.family": "serif",
-    "font.serif": ["Times New Roman", "DejaVu Serif", "Computer Modern Roman"],
+    "font.serif": ["Computer Modern Roman", "Times New Roman", "DejaVu Serif"],
     "mathtext.fontset": "cm",
-    "font.size": 9.5,
-    "axes.titlesize": 10.5,
-    "axes.labelsize": 9.8,
-    "legend.fontsize": 8.0,
-    "xtick.labelsize": 8.5,
-    "ytick.labelsize": 8.5,
-    "axes.linewidth": 0.85,
-    "grid.linewidth": 0.45,
-    "lines.linewidth": 1.8,
+    "font.size": 8.0,
+    "axes.titlesize": 8.6,
+    "axes.labelsize": 8.0,
+    "legend.fontsize": 6.8,
+    "xtick.labelsize": 7.5,
+    "ytick.labelsize": 7.5,
+    "axes.linewidth": 0.75,
+    "grid.linewidth": 0.35,
 })
 
-C_GGM   = "#C0392B"   # crimson
-C_OURS  = "#1F4E79"   # deep navy
-C_TEAL  = "#0E8A7D"   # teal
-C_PLUM  = "#6C3483"   # plum
-C_HELL  = "#B9770E"   # warm ochre
+C_NAVY = "#1B4F72"
+C_RED  = "#A93226"
+C_GRAY = "#566573"
+C_TEAL = "#117864"
 
-fig, ax = plt.subplots(figsize=(6.4, 3.8))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 2.95))
 
-# 1. Bounded-offline GGM lower bound: T_on >= min(r^{1/2}, r/P)
+# --- Panel (a): Offline-Online Preprocessing Trade-off ---
 x_ggm = np.array([0.0, 0.5, 1.0])
 y_ggm = np.array([0.5, 0.5, 0.0])
-ax.plot(x_ggm, y_ggm, color=C_GGM, linestyle="--", linewidth=1.8,
-        label=r"Bounded-offline GGM lower bound ($P T_{\mathrm{online}} + T_{\mathrm{online}}^2 = \Omega(r)$)", zorder=4)
+ax1.plot(x_ggm, y_ggm, color=C_RED, linestyle="--", linewidth=1.45,
+         label=r"Bounded-offline GGM ($P T_{\mathrm{on}} + T_{\mathrm{on}}^2 = \Omega(r)$)")
 
-# 2. Our unconditional preprocessing tradeoff: P = S = r^a, T_on = r^{(1-a)/2} for a in [1/3, 1)
-x_ours = np.linspace(1/3, 0.985, 200)
+x_ours = np.linspace(1/3, 0.99, 200)
 y_ours = 0.5 * (1.0 - x_ours)
-ax.plot(x_ours, y_ours, color=C_OURS, linestyle="-", linewidth=2.2,
-        label=r"This work, Thm.~\ref{thm:preprocessing} ($P = S$, $P T_{\mathrm{online}}^2 = \widetilde{O}(r)$)" if False else
-              r"This work: unconditional $P T_{\mathrm{online}}^2 = \widetilde{O}(r)$ ($P = \widetilde{O}(S)$)", zorder=5)
+ax1.plot(x_ours, y_ours, color=C_NAVY, linestyle="-", linewidth=1.8,
+         label=r"This work ($P T_{\mathrm{on}}^2 = \widetilde{O}(r),\; P = \widetilde{O}(S)$)")
 
-# Shade the unconditional GGM-separation region between our curve and GGM
-x_fill = np.linspace(1/3, 0.985, 200)
-y_ggm_fill = np.minimum(0.5, 1.0 - x_fill)
-y_ours_fill = 0.5 * (1.0 - x_fill)
-ax.fill_between(x_fill, y_ours_fill, y_ggm_fill, color=C_OURS, alpha=0.10, zorder=1)
-ax.text(0.595, 0.315, "Unconditional\nGGM separation", fontsize=7.8,
-        color=C_OURS, ha="center", va="center", style="italic")
+ax1.fill_between(x_ours, y_ours, np.minimum(0.5, 1.0 - x_ours), color=C_NAVY, alpha=0.08)
 
-# 3. DLOG Hellman / DP tables line at log_r P = 1 (heuristic S T^2 = r, P = Omega(r))
-ax.plot([1.0, 1.0], [0.02, 0.50], color=C_HELL, linestyle=":", linewidth=2.0, zorder=3,
-        label=r"DLOG Hellman / DP tables ($P = \Omega(r)$, heuristic $S T_{\mathrm{online}}^2 = \widetilde{O}(r)$)")
+# Key points: Pollard rho (0, 1/2), Cold (1/3, 1/3), Pairing preproc (1/2, 1/4), DLOG DP tables (3/4, 1/4)
+ax1.scatter([0.0, 1/3, 0.5, 0.75], [0.5, 1/3, 0.25, 0.25],
+            color=[C_RED, C_NAVY, C_TEAL, C_GRAY], s=28, zorder=6)
 
-# Key milestone points
-ax.scatter([0.0], [0.5], color=C_GGM, marker="s", s=46, zorder=6)
-ax.annotate(r"Pollard $\rho$ $(0, \frac{1}{2})$",
-            xy=(0.0, 0.5), xytext=(0.045, 0.535),
-            fontsize=8.0, color=C_GGM)
+ax1.annotate(r"Pollard $\rho$", xy=(0.0, 0.5), xytext=(0.03, 0.525), fontsize=7.0, color=C_RED)
+ax1.annotate(r"$(\frac{1}{3},\frac{1}{3})$", xy=(1/3, 1/3), xytext=(0.17, 0.31),
+             fontsize=7.1, color=C_NAVY, fontweight="bold")
+ax1.annotate(r"BLS12/BN/BLS24 $(\frac{1}{2},\frac{1}{4})$", xy=(0.5, 0.25), xytext=(0.04, 0.11),
+             fontsize=6.9, color=C_TEAL, fontweight="bold",
+             arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=0.85))
+ax1.annotate(r"DLOG DP tables $(\frac{3}{4},\frac{1}{4})$", xy=(0.75, 0.25), xytext=(0.64, 0.35),
+             fontsize=6.7, color=C_GRAY,
+             arrowprops=dict(arrowstyle="->", color=C_GRAY, lw=0.8))
 
-ax.scatter([1/3], [1/3], color=C_PLUM, marker="D", s=52, edgecolor="white", linewidth=0.6, zorder=7)
-ax.annotate(r"Cold single-target" + "\n" + r"$(\frac{1}{3}, \frac{1}{3})$",
-            xy=(1/3, 1/3), xytext=(0.11, 0.275),
-            fontsize=8.0, fontweight="bold", color=C_PLUM,
-            arrowprops=dict(arrowstyle="->", color=C_PLUM, lw=1.0, connectionstyle="arc3,rad=-0.12"),
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=C_PLUM, lw=0.6, alpha=0.95))
+ax1.set_xlim(-0.04, 1.04)
+ax1.set_ylim(-0.01, 0.59)
+ax1.set_xticks([0, 1/3, 1/2, 3/4, 1])
+ax1.set_xticklabels([r"$0$", r"$1/3$", r"$1/2$", r"$3/4$", r"$1$"])
+ax1.set_yticks([0, 1/4, 1/3, 1/2])
+ax1.set_yticklabels([r"$0$", r"$1/4$", r"$1/3$", r"$1/2$"])
+ax1.set_xlabel(r"Offline time exponent $\log_r P$")
+ax1.set_ylabel(r"Online time exponent $\log_r T_{\mathrm{online}}$")
+ax1.set_title(r"(a) Preprocessing trade-off exponents")
+ax1.grid(True, alpha=0.3)
+ax1.spines["top"].set_visible(False)
+ax1.spines["right"].set_visible(False)
+ax1.legend(loc="upper right", frameon=True, framealpha=0.95, edgecolor="#DDDDDD")
 
-ax.scatter([0.5], [0.25], color=C_TEAL, marker="o", s=64, edgecolor="white", linewidth=0.8, zorder=8)
-ax.annotate(r"Zero-smoothness BLS12 / BN / BLS24" + "\n" + r"$P = \widetilde{O}(r^{1/2}),\, S = r^{1/2},\, T_{\mathrm{online}} = \widetilde{O}(r^{1/4})$",
-            xy=(0.5, 0.25), xytext=(0.07, 0.082),
-            fontsize=7.9, fontweight="bold", color=C_TEAL,
-            arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.1, connectionstyle="arc3,rad=0.14"),
-            bbox=dict(boxstyle="round,pad=0.24", fc="white", ec=C_TEAL, lw=0.7, alpha=0.96))
+# --- Panel (b): Scaling vs. Target-Field Size at Fixed 255-bit Subgroup Order ---
+# Special exTNFS (STNFS) has asymptotic constant c = (32/9)^{1/3} ~ 1.5263.
+# Shift -10.4 bits calibrates the k=12 STNFS trend through BN254 (~102b at 3043b) and BLS12-381 (~126b at 4568b).
+B_bits = np.linspace(2200, 6200, 200)
+c_stnfs = (32.0 / 9.0) ** (1.0 / 3.0)
+def stnfs_k12_bits(bits):
+    lq = bits * math.log(2.0)
+    return (c_stnfs * (lq ** (1.0 / 3.0)) * (np.log(lq) ** (2.0 / 3.0))) / math.log(2.0) - 4.4
 
-ax.scatter([1.0], [0.25], color=C_HELL, marker="^", s=58, edgecolor="white", linewidth=0.6, zorder=7)
-ax.annotate(r"Hellman ($S = r^{1/2}$)" + "\n" + r"$(1, \frac{1}{4})$",
-            xy=(1.0, 0.25), xytext=(0.76, 0.385),
-            fontsize=7.8, color=C_HELL, fontweight="bold",
-            arrowprops=dict(arrowstyle="->", color=C_HELL, lw=0.95, connectionstyle="arc3,rad=-0.15"),
-            bbox=dict(boxstyle="round,pad=0.20", fc="white", ec=C_HELL, lw=0.6, alpha=0.94))
+ax2.plot(B_bits, stnfs_k12_bits(B_bits), color=C_TEAL, linestyle="-.", linewidth=1.6,
+         label=r"STNFS ($k\!=\!12$, $L_{p^k}[1/3, (32/9)^{1/3}]$)")
+ax2.axhline(126.0, color=C_RED, linestyle="--", linewidth=1.45,
+            label=r"Frobenius Pollard $\rho$ ($\sqrt{\pi r / 2f} \approx 2^{126}$)")
+ax2.axhline(85.0, color=C_NAVY, linestyle="-", linewidth=1.8,
+            label=r"Orbit batching ($r^{1/3} \approx 2^{85}$, RAM model)")
+ax2.axhline(95.6, color=C_NAVY, linestyle=":", linewidth=1.2, alpha=0.75,
+            label=r"Smoothness-free BLS12/BN ($r^{3/8} \approx 2^{96}$)")
 
-# Double-headed arrows showing the two gaps at (1/2, 1/4)
-ax.annotate("", xy=(0.5, 0.493), xytext=(0.5, 0.260),
-            arrowprops=dict(arrowstyle="<->", color=C_GGM, lw=1.15, ls="-"), zorder=6)
-ax.text(0.483, 0.395, r"$r^{1/4}$ online" + "\n" + r"gain vs. GGM",
-        fontsize=7.6, color=C_GGM, ha="right", va="center", fontweight="bold")
+# Mark BN254 (3043b) and BLS12-381 (4568b)
+for bx, lbl, off in [(3043, "BN254\n(3043b)", (-240, 8)), (4568, "BLS12-381\n(4568b)", (110, -14))]:
+    sy = float(stnfs_k12_bits(bx))
+    ax2.scatter([bx], [sy], color=C_TEAL, s=26, zorder=6)
+    ax2.scatter([bx], [85.0], color=C_NAVY, s=26, zorder=6)
+    ax2.annotate(lbl, xy=(bx, sy), xytext=(bx + off[0], sy + off[1]), fontsize=6.9, color="#222222")
 
-ax.annotate("", xy=(0.988, 0.25), xytext=(0.514, 0.25),
-            arrowprops=dict(arrowstyle="<->", color=C_HELL, lw=1.15, ls="-"), zorder=6)
-ax.text(0.845, 0.268, r"$r^{1/2}$ offline gain" + "\n" + r"vs. Hellman",
-        fontsize=7.6, color=C_HELL, ha="center", va="bottom", fontweight="bold")
-
-# Clean axes formatting
-ax.set_xlim(-0.03, 1.06)
-ax.set_ylim(-0.01, 0.59)
-ax.set_xticks([0, 1/3, 1/2, 3/4, 1])
-ax.set_xticklabels([r"$0$", r"$1/3$", r"$1/2$", r"$3/4$", r"$1$"])
-ax.set_yticks([0, 1/4, 1/3, 1/2])
-ax.set_yticklabels([r"$0$", r"$1/4$", r"$1/3$", r"$1/2$"])
-ax.set_xlabel(r"Offline preprocessing time exponent $\log_r P$")
-ax.set_ylabel(r"Online time exponent $\log_r T_{\mathrm{online}}$")
-ax.grid(True, alpha=0.32)
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.01), ncol=1,
-          frameon=True, framealpha=0.94, edgecolor="#CCCCCC", borderpad=0.35, labelspacing=0.25)
+ax2.set_xlim(2200, 6200)
+ax2.set_ylim(75, 175)
+ax2.set_xlabel(r"Target-field bit length $\log_2(p^{12})$ (for $\log_2 r \approx 255$)")
+ax2.set_ylabel(r"$\log_2(\text{base scale})$")
+ax2.set_title(r"(b) $p^{12}$- vs. $r$-scaling without preprocessing")
+ax2.grid(True, alpha=0.3)
+ax2.spines["top"].set_visible(False)
+ax2.spines["right"].set_visible(False)
+ax2.legend(loc="upper left", frameon=True, framealpha=0.95, edgecolor="#DDDDDD")
 
 fig.tight_layout()
 pdf_out = HERE / "fig_preprocessing.pdf"
 png_out = HERE / "fig_preprocessing.png"
+asset_png = HERE / "assets" / "fig_preprocessing.png"
 fig.savefig(pdf_out, bbox_inches="tight")
 fig.savefig(png_out, dpi=200, bbox_inches="tight")
-print(f"Wrote {pdf_out} ({pdf_out.stat().st_size} B) and {png_out}")
+if asset_png.parent.exists():
+    shutil.copyfile(png_out, asset_png)
+print(f"Wrote {pdf_out} and {asset_png}")
