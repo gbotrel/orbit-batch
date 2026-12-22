@@ -70,7 +70,7 @@
 \begin{abstract}
 We present an unconditional cube-root ($\Otilde(r^{1/3})$) algorithm for the plain discrete logarithm problem in prime-order-$r$ finite-field subgroups, and therefore in the target group of any pairing-based cryptosystem, whenever $r - 1$ admits a suitable divisor. Answering an open question of Gallant (2010) on set-orbit distinguishers, our \emph{orbit-batching} method uses field addition to compress multiplicative cosets into Frobenius-invariant Gaussian periods and evaluates them in amortized $\Otilde(1)$ operations per point along arithmetic progressions via a single rational generating function.
 
-Using cyclotomic norm bounds and Teichm\"uller lifting, the algorithm is unconditional across every characteristic and embedding degree, and extends to a preprocessing trade-off reaching $\Otilde(r^{1/4})$ online time from $\Otilde(r^{1/2})$ precomputation. Because pairing-friendly curve families parameterize $r$ polynomially, $r - 1$ carries algebraic divisors automatically: this yields smoothness-free $\Otilde(r^{1/4})$ online attacks across \textsf{BLS12}, \textsf{BN}, and \textsf{BLS24} (and $\Otilde(r^{3/8})$ without preprocessing), as well as $\Otilde(r^{1/3})$ attacks without preprocessing across cyclotomic families such as \textsf{BW13}, \textsf{BW14}, and \textsf{BLS18} even for prime seeds, and \textsf{KSS18}. We compare orbit batching against Pollard's~$\rho$, NFS, and STNFS, and report a GPU demonstration solving the $118$-bit Cocks--Pinch pairing challenge \textsf{CP3-240}. In the RAM model, the asymptotic security of deployed pairing curves such as \textsf{BLS12-381} drops from $\sim 126$ bits (Pollard's~$\rho$ and STNFS) to $\sim 85$ bits ($r^{1/3}$), although practical deployments remain protected by the accompanying $\Omega(r^{1/3})$ storage barrier.
+Using cyclotomic norm bounds and Teichm\"uller lifting, the algorithm is unconditional across every characteristic and embedding degree, and extends to a preprocessing trade-off reaching $\Otilde(r^{1/4})$ online time from $\Otilde(r^{1/2})$ precomputation. Because pairing-friendly curve families parameterize $r$ polynomially, $r - 1$ carries algebraic divisors automatically: this yields smoothness-free $\Otilde(r^{1/4})$ online attacks across \textsf{BLS12}, \textsf{BN}, and \textsf{BLS24} (and $\Otilde(r^{3/8})$ without preprocessing), as well as $\Otilde(r^{1/3})$ attacks without preprocessing across cyclotomic families such as \textsf{BW13}, \textsf{BW14}, and \textsf{BLS18} even for prime seeds, and \textsf{KSS18}. We compare orbit batching against Pollard's~$\rho$, NFS, and STNFS, and report a GPU demonstration solving the $118$-bit Cocks--Pinch pairing challenge \textsf{CP3-240}. For deployed $255$-bit curves such as \textsf{BLS12-381}, this places the unit-cost RAM complexity at $\Otilde(r^{1/3}) \approx 2^{85}$ operations and storage (versus $\sim 2^{126}$ for Pollard's~$\rho$ and STNFS), while practical deployments remain protected by the accompanying $\Omega(r^{1/3})$ memory barrier.
 \end{abstract}
 
 %======================================================================
@@ -135,14 +135,14 @@ NFS / STNFS~\cite{KB16,BD19,Guillevic20} & None & Heur. & $L_{p^n}[1/3, c]$ bit 
 Section~\ref{sec:algorithm} presents the orbit-batching algorithm and its rational-series evaluation cost. Section~\ref{sec:unconditional} proves unconditional $\Otilde(r^{1/3})$ complexity first over $\F_p$ via cyclotomic norms in $\Z[\zeta_r]$ and then for every prime $p \ne r$ via Teichm\"uller lifting into $\Z/p^k\Z$. Section~\ref{sec:preprocessing} develops the unconditional preprocessing trade-off $P \cdot T_{\mathrm{online}}^2 = \Otilde(r)$, multi-target amortization, and memory-capped streaming. Section~\ref{sec:pairing} generalizes across pairing-friendly families via algebraic factorizations of $r(u_0) - 1$, compares against Pollard's~$\rho$, NFS, and STNFS, and reports our CPU and GPU validation on \textsf{CP3-240}. Appendices~\ref{app:prime-sum} and~\ref{app:barriers} establish the $L = 1$ prime-sum conservation law and the elliptic-curve rational-OGF obstruction.
 
 %======================================================================
-\section{The Orbit-Batching Algorithm}
+\section{Orbit batching}
 \label{sec:algorithm}
 %======================================================================
 
 Throughout this paper, $\log$ denotes $\log_2$. In Sections~\ref{sec:algorithm}--\ref{sec:preprocessing}, $g \in \F_{p^n}^\times$ has odd prime order $r \ne p$, $d \mid (r - 1)$ is a known divisor divisible by $f := \ord_r(p)$, and $H = \langle \omega_H \rangle \le \F_r^\times$ is the unique subgroup of order~$d$ (so $\langle p \bmod r \rangle \le H$). Let $\PolyMul(m) = O(m\log m\log\log m)$ denote the $\F_p$-operation cost of multiplying degree-$(<m)$ polynomials over $\F_p$~\cite{CK91}.
 
 %----------------------------------------------------------------------
-\subsection{Frobenius Descent to the Prime Subfield}
+\subsection{Frobenius descent}
 %----------------------------------------------------------------------
 
 Given $L \ge 1$, multipliers $u = (u_1,\dots,u_L) \in (\F_r^\times)^L$, and weights $w = (w_1,\dots,w_L) \in \F_p^L \setminus \{\mathbf{0}\}$, define the weighted period map
@@ -150,7 +150,7 @@ Given $L \ge 1$, multipliers $u = (u_1,\dots,u_L) \in (\F_r^\times)^L$, and weig
     F(a) \;:=\; \sum_{\ell=1}^L w_\ell\, T_H(u_\ell a), \qquad T_H(a) \;:=\; \sum_{h \in H} g^{ah}.
 \]
 
-\begin{lemma}[Frobenius Descent and Rational Generating Function]
+\begin{lemma}[Frobenius descent and rational generating function]
 \label{lem:frobenius}
 For all $a, \beta \in \F_r$ and $h' \in H$:
 \begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
@@ -179,7 +179,7 @@ and fixes $w_\ell \in \F_p$, so $N_{\ell,O}, D_{\ell,O} \in \F_p[X]$ with $\deg 
 Crucially, forming the wild numerator $N_{x+\alpha,\beta}(X)$ requires only $z = g^x$, since $g^{u_\ell h_0 (x+\alpha)} = (z g^\alpha)^{u_\ell h_0}$. Algebraically, evaluating $V\mathbf{c}$ ($V_{i,h} = (g^{h\beta})^i$) via partial-fraction merging and power-series expansion of $N(X)/D(X) \bmod X^M$ is the Tellegen transpose of fast multipoint evaluation~\cite{MB72,BLS03} and the exact inverse of Ben-Or--Tiwari / Prony sparse interpolation~\cite{BT88}.
 
 %----------------------------------------------------------------------
-\subsection{Subproduct-Tree Evaluation and Cyclic Streaming}
+\subsection{Evaluation and streaming}
 %----------------------------------------------------------------------
 
 Algorithm~\ref{alg:rational} specifies the full solver. To expand $N(X)/D_\beta(X) = \sum_{t \ge 0} F_t(X) X^{tB}$ past degree $D = Ld$ in memory $O(D)$ per block, set $B := 2^{\lceil \log D \rceil} \ge D$, precompute $I(X) := D_\beta(X)^{-1} \bmod X^B$ once by Newton iteration, and initialize $R_0(X) := N(X)$. At block $t \ge 0$, $F_t := R_t I \bmod X^B$ outputs the next $B$ evaluations, and $R_{t+1} := (R_t - F_t D_\beta)/X^B$ satisfies $\deg R_{t+1} < D \le B$. Reducing $F_t D_\beta = R_t - X^B R_{t+1}$ modulo $X^B - 1$ folds $-X^B R_{t+1}$ without aliasing into $-R_{t+1}$, giving the half-size cyclic update
@@ -188,7 +188,7 @@ Algorithm~\ref{alg:rational} specifies the full solver. To expand $N(X)/D_\beta(
     R_{t+1}(X) \;=\; R_t(X) - \Bigl(F_t(X) \cdot \bigl(D_\beta(X) \bmod (X^B - 1)\bigr) \bmod (X^B - 1)\Bigr).
 \end{equation}
 
-\begin{csalgorithm}{Batched Orbit-Invariant Discrete Logarithm Algorithm}{alg:rational}
+\begin{csalgorithm}{Batched orbit-invariant discrete logarithm algorithm}{alg:rational}
 \noindent\textbf{Input:} Generator $g \in \F_{p^n}^\times$ of prime order $r \ne p$; challenge $z = g^x$; divisor $d \mid (r - 1)$ with $f = \ord_r(p) \mid d$ and generator $\omega_H$ of $H \le \F_r^\times$; channel count $L \ge 1$; lengths $M_A, M_B \in [1, r)$; stopping cap $C_{\mathrm{lim}} \ge 1$.\\
 \noindent\textbf{Output:} Discrete logarithm $x \in \F_r$, or $\bot$.
 \vspace{2pt}\hrule height 0.35pt\vspace{3pt}
@@ -208,7 +208,7 @@ Algorithm~\ref{alg:rational} specifies the full solver. To expand $N(X)/D_\beta(
 \algline{\textbf{return} $\bot$}
 \end{csalgorithm}
 
-\begin{proposition}[Batch Evaluation and $H$-Recovery Cost]
+\begin{proposition}[Batch evaluation and $H$-recovery cost]
 \label{prop:engine1}
 For fixed $n = O(1)$, evaluating $M$ consecutive terms of $F(a + i\beta)$ via Steps~5--8 of Algorithm~\ref{alg:rational} uses $O\bigl((Ld/f)\log r + \PolyMul(Ld)\log(2Ld) + \lceil M/(Ld)\rceil\PolyMul(Ld)\bigr)$ $\F_p$-operations (plus $O(Ld/f)$ $\F_r$-multiplications) and $O(Ld)$ $\F_p$-elements of working memory beyond the output stream. Recovering $h \in H$ from $Y \stackrel{?}{=} g^h$ in Step~12 takes deterministic $O(\sqrt{d/f})$ $G$-exponentiations (i.e.\ $O(\sqrt{d/f}\log r)$ $G$-operations) and $O(\sqrt{d/f})$ space.
 \end{proposition}
@@ -218,17 +218,17 @@ Constructing $Ld/f$ degree-$f$ leaves in $\F_{p^f} \subseteq \F_{p^n}$ takes $O(
 \end{proof}
 
 %======================================================================
-\section{Unconditional Cube-Root DLP for Every Prime \texorpdfstring{$p \ne r$}{p != r}}
+\section{Complexity analysis}
 \label{sec:unconditional}
 %======================================================================
 
 %----------------------------------------------------------------------
-\subsection{Cyclotomic Norm Bound on Accidental Collisions}
+\subsection{Accidental collisions}
 %----------------------------------------------------------------------
 
 To avoid heuristic assumptions on how Gaussian periods distribute in $\F_p$, we lift coset differences to the cyclotomic ring of integers $\Z[\zeta_r]$ and bound their algebraic norm via Parseval's identity.
 
-\begin{theorem}[Cyclotomic Norm Bound]
+\begin{theorem}[Cyclotomic norm bound]
 \label{thm:norm}
 Let $g \in \F_{p^n}^\times$ have odd prime order $r \ne p$, and let $H \le \F_r^\times$ have order~$d$. For any $a, b \in \F_r^\times$ in distinct cosets ($aH \ne bH$),
 \[
@@ -246,7 +246,7 @@ Let $\zeta = e^{2\pi i / r} \in \C$, $K = \Q(\zeta)$, and $\Ocal_K = \Z[\zeta]$.
 Let $\pfrak := \ker(\Ocal_K \to \F_{p^n},\, \zeta \mapsto g)$ and $\mathcal{B} := \{u \in \F_r^\times : T_H(ua) = T_H(ub)\}$. Every $u \in \mathcal{B}$ satisfies $\sigma_u(C) \in \pfrak$, whence $\Norm_{K/\Q}(C) \in \pfrak^{|\mathcal{B}|} \cap \Z = p^{|\mathcal{B}|}\Z$ because $p \ne r$ is unramified in~$K$. Comparing $p^{|\mathcal{B}|} \le |\Norm_{K/\Q}(C)|$ against~\eqref{eq:norm-upper} gives $q_{a,b} = |\mathcal{B}|/(r - 1) \le \epsilon(d)$.
 \end{proof}
 
-\begin{corollary}[Weighted Single-Series Amplification]
+\begin{corollary}[Weighted single-series amplification]
 \label{cor:weighted}
 Assume $f \mid d$. For $u_1,\dots,u_L \stackrel{\text{i.i.d.}}{\sim} \Unif(\F_r^\times)$, independent $w \sim \Unif(\F_p^L \setminus \{\mathbf{0}\})$, and any $a, b \in \F_r^\times$ with $aH \ne bH$,
 \[
@@ -259,12 +259,12 @@ Set $\Delta_\ell := T_H(u_\ell a) - T_H(u_\ell b) \in \F_p$. Then $\Prb_u[\Delta
 \end{proof}
 
 %----------------------------------------------------------------------
-\subsection{Pairwise-Independent Recovery and Complexity over \texorpdfstring{$\F_p$}{F\_p}}
+\subsection{Recovery over \texorpdfstring{$\F_p$}{F\_p}}
 %----------------------------------------------------------------------
 
 Let $\FP := \#\{(i,j) \in [0, M)^2 : a_i, b_j \ne 0,\, a_i H \ne b_j H,\, F(a_i) = F(b_j)\}$ denote the number of accidental non-orbit collisions between $a_i := x + \alpha + i\beta$ and $b_j := \gamma + j\delta$.
 
-\begin{theorem}[Unconditional Success Probability and Cube-Root Complexity over $\F_p$]
+\begin{theorem}[Complexity over $\F_p$]
 \label{thm:asymptotic}
 Fix $n = O(1)$ and constants $\eta > 0$, $c_2 \ge c_1 > 0$. Let $G = \langle g \rangle \subset \F_{p^n}^\times$ ($r \ne p$ odd prime) satisfy $r^{2/3 + \eta} \le p \le r^{O(1)}$, with a known divisor $d \mid (r - 1)$ divisible by $f = \ord_r(p)$ in $[c_1 r^{1/3}(\log r)^{-4/3},\, c_2 r^{1/3}(\log r)^{-4/3}]$ and generator $\omega_H$ of~$H$. Set $M_A = M_B = M := \lceil \sqrt{0.9\, r / d} \rceil$, $L := \lceil \frac{1}{2}\log(100 M^2) \rceil$, and $C_{\mathrm{lim}} := 1$. Then for all sufficiently large~$r$, Algorithm~\ref{alg:rational} recovers $x \in \F_r$ unconditionally with probability at least $0.45$, using:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
@@ -285,12 +285,12 @@ For complexity, $D = Ld = \Theta(r^{1/3}(\log r)^{-1/3})$ and $M = \Theta(r^{1/3
 \end{proof}
 
 %----------------------------------------------------------------------
-\subsection{Removing the Base-Prime Floor via Teichm\"uller Lifting}
+\subsection{Teichm\"uller lifting}
 %----------------------------------------------------------------------
 
 The condition $p \ge r^{2/3+\eta}$ in Theorem~\ref{thm:asymptotic} is an artifact of taking scalar fingerprints in $\F_p$. Over $\F_p$ directly, replacing $w$ by $k_{\mathrm{vec}} := \lfloor \frac{2\log r}{3\log p} \rfloor + 1$ independent weight vectors sharing $D_\beta(X)$ already lowers the pure-$\F_p$ threshold to $p \ge r^{1/6+\eta}$ (covering all genus-$2$ pairing-friendly Jacobians at $k_{\mathrm{vec}} = 2$). To eliminate the base-prime floor altogether---capturing small-characteristic fields ($p = 2, 3, 5, \dots$) and arbitrary $n = \operatorname{poly}(\log r)$---we lift $(g, z)$ homomorphically into an unramified Witt-ring quotient over $\Z/p^k\Z$.
 
-\begin{theorem}[Teichm\"uller-Lifted $\Otilde(r^{1/3})$ DLP for Every Prime $p \ne r$]
+\begin{theorem}[Teichm\"uller-lifted algorithm over $\Z/p^k\Z$]
 \label{thm:teichmuller}
 Fix constants $\eta > 0$ and $c_2 \ge c_1 > 0$. Let $p \ne r$ be \emph{any} prime, and let $G = \langle g \rangle \subset \F_{p^n}^\times$ have odd prime order~$r$ with $n = \operatorname{poly}(\log r)$, $p \le r^{O(1)}$, and a known divisor $d \mid (r - 1)$ divisible by $f = \ord_r(p)$ in $[c_1 r^{1/3}(\log r)^{-4/3},\, c_2 r^{1/3}(\log r)^{-4/3}]$ with generator $\omega_H$ of~$H$. Fix a monic lift $F(t) \in (\Z/p^k\Z)[t]$ of the minimal polynomial defining $\F_{p^f} = \F_p(g)$, forming the unramified ring $R_k := (\Z/p^k\Z)[t]/(F(t)) \cong \Z_{p^f}/p^k\Z_{p^f}$ with lifted Frobenius $\sigma: R_k \xrightarrow{\sim} R_k$. Let $\tau: \mu_r(\F_{p^f}) \xrightarrow{\sim} \mu_r(R_k)$ be the canonical Teichm\"uller isomorphism, and define $\widehat{g} := \tau(g)$, $\widehat{z} := \tau(z) = \widehat{g}^x$, and $\widehat{T}_k(a) := \sum_{h \in H} \widehat{g}^{ah}$. Then for all sufficiently large~$r$:
 \begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
@@ -311,15 +311,15 @@ In $K = \Q(\zeta_r)$, let $\pfrak \mid p$ be the unramified prime ideal correspo
 \end{proof}
 
 %======================================================================
-\section{Unconditional Preprocessing and Multi-Target Trade-offs}
+\section{Preprocessing and multiple targets}
 \label{sec:preprocessing}
 %======================================================================
 
-In Algorithm~\ref{alg:rational}, the tame list~$B$ depends only on~$G$ and not on the target $z = g^x$. Precomputing a large table $\mathcal{B}$ of size $S \asymp M_B$ offline and running a short wild progression of length $M_A \asymp \frac{r}{d S}$ online balances $d \asymp M_A \asymp \sqrt{r/S}$ to achieve $P \cdot T_{\mathrm{online}}^2 = \Otilde(r)$ unconditionally.
+In Algorithm~\ref{alg:rational}, the tame list~$B$ depends only on~$G$ and not on the target $z = g^x$. Precomputing a table $\mathcal{B}$ of size $S \asymp M_B$ offline and running a short wild progression of length $M_A \asymp \frac{r}{d S}$ online balances $d \asymp M_A \asymp \sqrt{r/S}$ to achieve $P = \Otilde(S)$ and $P \cdot T_{\mathrm{online}}^2 = \Otilde(r)$ unconditionally. Whereas generic-group algorithms and heuristic DLOG distinguished-point tables obey $P \cdot T_{\mathrm{online}} = \Omega(r)$ (requiring $P = \Otilde(r^{3/4})$ to reach $T_{\mathrm{online}} = \Otilde(r^{1/4})$ at $S = \Otilde(r^{1/2})$~\cite{Mihalcik10,BL13,CGK18}), orbit batching separates concrete finite-field subgroups from the bounded-offline GGM bound~\cite[Theorem~10]{CGK18} by an $r^{1/4}$ factor at $P = \Otilde(r^{1/2})$.
 
 Two subtleties arise when fixing $(u, w, \mathcal{B})$ before an adversarial target $x \in \F_r^\times$ is chosen: duplicate $H$-cosets inside $\mathcal{B}$ would positively correlate online witnesses, and false collisions could a priori concentrate on specific targets~$x$. We resolve the first by deduplicating $\mathcal{B}$ offline via the exact coset invariant $b_j^d \bmod r$ (producing strict negative correlation $\operatorname{Var}(W) < \Exp[W]$ for \emph{every} $x \in \F_r^\times$), and the second by observing that each online query $a_i = x + \alpha + i\beta$ is marginally uniform on $\F_r$, making the conditional expected online false-positive count completely independent of~$x$.
 
-\begin{theorem}[Unconditional Offline--Online Preprocessing Trade-off]
+\begin{theorem}[Offline--online preprocessing trade-off]
 \label{thm:preprocessing}
 Fix $n = O(1)$, $\eta > 0$, $\eta_0 > 0$, $c_2 \ge c_1 > 0$, and an offline failure parameter $\delta_{\mathrm{off}} \in (0, 1/2)$. Let $G = \langle g \rangle \subset \F_{p^n}^\times$ ($r \ne p$ odd prime) satisfy $r^{2/3+\eta} \le p \le r^{O(1)}$ (or arbitrary $p \ne r$ over $\Z/p^k\Z$ via Theorem~\ref{thm:teichmuller}). Given a budget $S \in [r^{1/3}, r^{1 - \eta_0}]$ and a known divisor $d \mid (r - 1)$ divisible by $f = \ord_r(p)$ satisfying $c_1 \sqrt{r/S}/\log r \le d \le c_2 \sqrt{r/S}$ (with generator $\omega_H$ of~$H$), set $M_B := \lfloor S \rfloor$ and $M_A := \lceil \frac{r}{0.9\, d M_B} \rceil$. Then for all sufficiently large~$r$, there is an unconditional two-phase algorithm such that:
 \begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
@@ -339,28 +339,28 @@ Fix any certified $\mathcal{B}_0$, any $(u, w)$, and any worst-case $x \in \F_r^
 Finally, since each $a_i = x + \alpha + i\beta$ is uniform on $\F_r$, the conditional expectation $\mu_{\mathrm{FP}}(u, w, \mathcal{B}_0) := \Exp_{\alpha,\beta}[\FP_{\mathrm{on}} \mid u, w, \mathcal{B}_0] = \frac{M_A d}{r}\sum_{b \in \mathcal{B}_0} \#\{C \in (\F_r^\times/H)\setminus\{bH\} : \mathbf{F}(C) = \mathbf{F}(b)\}$ is independent of~$x$. Taking $\Exp_{u,w}[\mu_{\mathrm{FP}} \mid \mathcal{B}_0] \le M_A M_B(\epsilon(d)^L + p^{-k_{\mathrm{vec}}}) \le \delta_{\mathrm{off}}/100$ and applying Markov's inequality certifies $\mu_{\mathrm{FP}} \le 0.01$ with probability $\ge 1 - \delta_{\mathrm{off}}$ simultaneously for all $x \in \F_r^\times$. Streaming $M_A$ online terms and binary-searching $\mathcal{B}$ runs in $T_{\mathrm{online}} = \Otilde(Ld + M_A) = \Otilde(\sqrt{r/S})$ time with success probability $> 0.5 - M_A/r - 0.01 > 0.45$.
 \end{proof}
 
-\begin{corollary}[Multi-Target Amortization]
+\begin{corollary}[Multi-target amortization]
 \label{cor:multitarget}
 Under the hypotheses of Theorem~\ref{thm:preprocessing}, for any $1 \le K \le r^{1 - \frac{3}{2}\eta_0}$ and known divisor $d \asymp (r/K)^{1/3}$ ($f \mid d \mid (r-1)$), building one shared table of size $S = \lfloor K^{2/3} r^{1/3} \rfloor \le r^{1-\eta_0}$ and running $O(\log(K+1))$ online trials per target solves any $K$ worst-case instances simultaneously with probability $\ge 0.9$ in expected total time $\Otilde(K^{2/3} r^{1/3})$ ($\Otilde(r^{1/3} K^{-1/3})$ amortized per target, beating multi-target Pollard~$\rho$'s heuristic $O(\sqrt{Kr})$~\cite{KS01}).
 \end{corollary}
 
-\begin{remark}[Memory-Capped Time--Space Trade-off ($S \le d$)]
+\begin{remark}[Memory-capped trade-off for $S \le d$]
 \label{rem:memcap}
 Under a strict memory cap $S$ without preprocessing, assume $f \mid d \mid (r - 1)$ with $f \le S \le \min(d, \sqrt{r/d})$ (so $d S^2 \le r$) and $p \ge r^{2/3+\eta}$ (or $\Z/p^k\Z$). Partitioning the $Ld/f$ Frobenius leaves of Algorithm~\ref{alg:rational} into $\lceil Ld/S \rceil$ degree-$\le S$ chunks and accumulating into two length-$S$ lists using $k_{\mathrm{vec}} = 2$ weight vectors ($L = \Theta_\eta(\log r)$ so $\epsilon(d)^L + p^{-2} \ll d/r$) runs one trial in $\Otilde(d)$ time and $O(S)$ space with hit probability $\Omega(dS^2/r)$; if $S < \sqrt{d/f}$, Step~12 uses $O(S)$-space BSGS in $O(\frac{d}{fS}\log r)$ $G$-ops. Repeating $\Theta(r/(dS^2))$ independent trials cancels~$d$ and yields expected time $T = \Otilde(r/S^2)$, i.e.\ $T \cdot S^2 = \Otilde(r)$, beating Pollard's~$\rho$ if and only if $S \gg r^{1/4}$.
 \end{remark}
 
 %======================================================================
-\section{Generalization Across Pairing-Based Cryptography}
+\section{Applications to pairing-friendly curves}
 \label{sec:pairing}
 %======================================================================
 
 In a general finite-field subgroup, cube-root DLP requires $r - 1$ to possess a divisor near $r^{1/3}$ (excluding safe-prime subgroups where $(r - 1)/2$ is prime). Pairing-friendly elliptic curves, however, are constructed from polynomial families $(p(u_0), r(u_0))$ parameterized by an integer seed $u_0$~\cite{BLS02,BN05,FST10}. Whenever the constant term satisfies $r(0) = 1$, $r(u_0) - 1$ factors algebraically in $\Q[u_0]$---a property previously noted in the context of Cheon's auxiliary-input attack~\cite{Cheon06}, which here exposes guaranteed divisors $d \mid (r - 1)$ for \emph{plain} DLP even without seed smoothness.
 
 %----------------------------------------------------------------------
-\subsection{Smoothness-Free Algebraic Divisors Across Pairing Families}
+\subsection{Algebraic divisors}
 %----------------------------------------------------------------------
 
-\begin{theorem}[Smoothness-Free Divisors on Polynomial and Cyclotomic Pairing Families]
+\begin{theorem}[Algebraic divisors in pairing-friendly families]
 \label{thm:pairing-families}
 Let $E/\F_p$ be a pairing-friendly curve with prime $p = p(u_0)$ ($\log p = O(\log r)$), prime subgroup order $r = r(u_0)$, and embedding degree $f = \ord_r(p) = O(1)$ drawn from the following families:
 \begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
@@ -416,7 +416,7 @@ Family & Polynomial $r(u_0)$ & Divisor $d(u_0)$ & $\frac{\deg d}{\deg r}$ & Alge
 Table~\ref{tab:families} summarizes the structural divide across pairing constructions. Notice that \textsf{BW13} ($D = 1$, recently proposed for biextension pairings and high-embedding-degree STNFS resistance~\cite{LRZZ25}) exposes $d(u_0) = u_0^8 - u_0^4 + 1$ of exact degree $8/24 = 1/3$ even for prime seeds~$u_0$: for example, prime $u_0 = 33{,}191$ yields a $360$-bit prime~$r$ and a $5{,}831$-bit target field $\F_{p^{13}}$ resistant to STNFS, yet its algebraic divisor $d = 13(u_0^8 - u_0^4 + 1) \approx 2^{123.8}$ lies $54.8$ bits below Frobenius-$13$ Pollard~$\rho$ ($2^{178.7}$). Conversely, families where $r(0) \ne 1$ keeps $r(u_0) - 1$ irreducible over $\Q[u_0]$---such as \textsf{KSS16}, \textsf{KSS32}, \textsf{KSS36}, and the Gasnier--Guillevic subfield families~\cite{GG25}---avoid algebraic divisors altogether when instantiated with a rigid seed whose $r(u_0) - 1$ lacks medium-sized smooth factors.
 
 %----------------------------------------------------------------------
-\subsection{Comparison with Pollard's \texorpdfstring{$\rho$}{rho}, NFS, and STNFS}
+\subsection{Comparison with existing algorithms}
 %----------------------------------------------------------------------
 
 \begin{figure}[t]
@@ -431,7 +431,7 @@ Figure~\ref{fig:regimes} and Table~\ref{tab:curves} contrast orbit batching with
 \begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
     \item \textbf{Target-field scaling ($p^n$) versus subgroup scaling ($r$):} NFS and STNFS run in subexponential time $L_{p^n}[1/3, c]$, dominating whenever $\F_{p^n}$ is comparatively small---such as \textsf{BN254} ($3{,}043$-bit $\F_{p^{12}}$, $\sim 2^{100}$--$2^{103}$ STNFS work~\cite{BD19,Guillevic20}) or classical $1024$--$2048$-bit DSA subgroups. STNFS also supports field-only precomputation followed by fast individual-logarithm descent~\cite{BD19}, which outperforms Theorem~\ref{thm:preprocessing} on \textsf{BN254}. However, enlarging $p^n$ to defeat STNFS (as in \textsf{BLS12-381}, \textsf{BLS24-315}, or \textsf{BW13}) never raises the $\Otilde(r^{1/3})$ exponent of orbit batching (Figure~\ref{fig:regimes}(b)): even for super-polynomial fields $\log p = \Theta((\log r)^3)$, where $L_{p^n}[1/3, c] \gg r$, Theorem~\ref{thm:asymptotic} retains unconditional $\Otilde(r^{1/3})$ bit complexity.
     \item \textbf{Attackable medium-scale pairing curves ($110$--$130$-bit $r$):} On pairing curves whose subgroup order~$r$ is $115$--$128$ bits while $\F_{p^n}$ spans $700$--$2{,}300$ bits (such as \textsf{CP3-240} in Table~\ref{tab:curves}), Frobenius Pollard~$\rho$ requires $2^{58}$--$2^{60}$ group operations and NFS/STNFS faces large extension fields, whereas $r^{1/3} \approx 2^{39}$--$2^{41}$ lies squarely within reach of modern GPUs and servers (Section~\ref{sec:experiments}).
-    \item \textbf{Deployed $255$-bit pairing curves and the physical storage barrier:} On \textsf{BLS12-381}, \textsf{BN254}, and \textsf{BLS24-315}, high SNARK $2$-adicity and seed smoothness expose subset-product divisors $d \approx r^{1/3} \approx 2^{84\text{--}85}$ (dropping RAM-model complexity on \textsf{BLS12-381} from $\sim 126$ bits to base scale $2^{85}$, plus polylogarithmic FFT/CRT factors). Achieving $\Otilde(r^{1/3})$ time, however, requires storing $\Omega(r^{1/3})$ records ($\sim 10^{27}$ bytes). Under any realistic storage cap $S \le d$, Remark~\ref{rem:memcap} degrades to $T \cdot S^2 = \Otilde(r)$ (matching Pollard's~$\rho$ only once $S \gg r^{1/4} \approx 2^{64}$ records). Deployed $255$-bit pairing curves therefore remain secure in practice, protected by physical storage rather than unit-cost RAM complexity. (Non-pairing curves such as \textsf{secp256k1}, \textsf{Ed25519}, and \textsf{Pallas}/\textsf{Vesta} resist rational-series batching unconditionally; Appendix~\ref{app:barriers}.)
+    \item \textbf{Deployed $255$-bit pairing curves and the physical storage barrier:} On \textsf{BLS12-381}, \textsf{BN254}, and \textsf{BLS24-315}, high SNARK $2$-adicity and seed smoothness expose subset-product divisors $d \approx r^{1/3} \approx 2^{84\text{--}85}$ (placing unit-cost RAM complexity on \textsf{BLS12-381} at base scale $2^{85}$, plus polylogarithmic FFT/CRT factors, versus $\sim 2^{126}$ for Pollard's~$\rho$ and STNFS). Achieving $\Otilde(r^{1/3})$ time, however, requires storing $\Omega(r^{1/3})$ records ($\sim 10^{27}$ bytes). Under any realistic storage cap $S \le d$, Remark~\ref{rem:memcap} degrades to $T \cdot S^2 = \Otilde(r)$ (matching Pollard's~$\rho$ only once $S \gg r^{1/4} \approx 2^{64}$ records). Deployed $255$-bit pairing curves therefore remain secure in practice, protected by physical storage rather than unit-cost RAM complexity. (Non-pairing curves such as \textsf{secp256k1}, \textsf{Ed25519}, and \textsf{Pallas}/\textsf{Vesta} resist rational-series batching unconditionally; Appendix~\ref{app:barriers}.)
 \end{enumerate}
 
 \begin{table}[t]
@@ -457,21 +457,21 @@ Curve ($f$) & $\log r$ & $\log(p^f)$ & Frob.\ $\rho$ & NFS / STNFS & Orbit scale
 \end{table}
 
 %----------------------------------------------------------------------
-\subsection{Experimental Validation}
+\subsection{Experimental results}
 \label{sec:experiments}
 %----------------------------------------------------------------------
 
-We validated Algorithm~\ref{alg:rational} experimentally on both CPU and GPU. A multithreaded C++ prototype confirmed zero false collisions and empirical hit rates matching Theorem~\ref{thm:asymptotic} on toy \textsf{BLS12} curves up to $48$-bit~$r$, crossing below Frobenius-$12$ Pollard's~$\rho$ on identical $\F_{p^{12}}$ arithmetic. At cryptanalytic scale, a CUDA GPU implementation validated the method on the live $118$-bit Cocks--Pinch pairing challenge \textsf{CP3-240} ($p \approx 2^{239.5}$, $r \approx 2^{117.6}$, $f = 3$) from the public \texttt{ecdlp.live} benchmark~\cite{EcdlpLive}, recovering the discrete logarithm for drand round~\texttt{35002612} in a few hours (switching the $L = 1$ inner evaluation to shifted-coset cyclic correlation on the odd divisor $d \approx 2^{33.0}$). The exact challenge parameters and a standalone verification script are included in the companion repository; the polished GPU solver will be released in a subsequent revision. In follow-up work building on our Gaussian-period invariant, Hanhim\"aki~\cite{Hanhimaki26} combined $L = 1$ multiplicative-shift cyclic correlation with out-of-core Frobenius folding to reduce active FFT memory on medium-scale challenge curves.
+We validated Algorithm~\ref{alg:rational} experimentally on both CPU and GPU. A multithreaded C++ prototype confirmed zero false collisions and empirical hit rates matching Theorem~\ref{thm:asymptotic} on toy \textsf{BLS12} curves up to $48$-bit~$r$, crossing below Frobenius-$12$ Pollard's~$\rho$ on identical $\F_{p^{12}}$ arithmetic. At cryptanalytic scale, we targeted the $118$-bit Cocks--Pinch pairing challenge \textsf{CP3-240} ($p \approx 2^{239.5}$, $r \approx 2^{117.6}$, $f = 3$) from the public drand-seeded benchmark \texttt{ecdlp.live}~\cite{EcdlpLive} on an $8\times\text{NVIDIA H200}$ GPU node. Rather than using the balanced $r^{1/3}$ divisor of Table~\ref{tab:curves} ($d \approx 2^{39.2}$), choosing the smaller in-VRAM odd divisor $d = 8{,}584{,}621{,}083 \approx 2^{33.0}$ trades list length to $M_B = 2.23 \times 10^{12}$ offline cosets and $M_A = 8.79 \times 10^{12}$ online cosets ($M_A M_B d / r \approx 0.68$), which evaluated $>10^9$ orbits/s online (using shifted-coset cyclic correlation at $L = 1$) and recovered the live challenge key for drand round~\texttt{35002612} in $5.5\text{ h}$ total ($3.2\text{ h}$ offline generation and indexing + $2.3\text{ h}$ online). The exact curve parameters, challenge point, recovered discrete logarithm, and a standalone verification script are included in the companion repository; the GPU solver code will be released separately. Following the initial public GitHub release of this preprint, Hanhim\"aki~\cite{Hanhimaki26} combined $L = 1$ multiplicative-shift cyclic correlation with out-of-core Frobenius folding to reduce active FFT memory on medium-scale challenge curves.
 
 %======================================================================
 \appendix
-\section{Prime-Sum Conservation for Single-Period (\texorpdfstring{$L = 1$}{L = 1}) Evaluation}
+\section{The single-period case}
 \label{app:prime-sum}
 %======================================================================
 
-For a single adversarial prime~$p$, Gaussian-period differences fluctuate on archimedean scale $\sqrt{d}$, so Theorem~\ref{thm:norm} cannot force $\epsilon(d) \to 0$ at $L = 1$ when $\log p = \Theta(\log r)$. Collecting all primes $p \bmod r \in H$ inside the integer discriminant of the period polynomial, however, proves that accidental collisions at $L = 1$ are sparse across primes whenever $\log p / \log r > 4/3$ (matching \textsf{BLS12}, where $\log p / \log r \approx 1.5$).
+Theorem~\ref{thm:asymptotic} uses $L = \Theta(\log r)$ channels to handle arbitrary worst-case primes, whereas practical implementations run single-period evaluation ($L = 1$). For a single adversarial prime~$p$, Gaussian-period differences fluctuate on archimedean scale $\sqrt{d}$, so Theorem~\ref{thm:norm} cannot force $\epsilon(d) \to 0$ at $L = 1$ when $\log p = \Theta(\log r)$. Collecting all primes $p \bmod r \in H$ inside the integer discriminant of the period polynomial explains why $L = 1$ nevertheless succeeds for almost all primes whenever $\log p / \log r > 4/3$ (such as \textsf{BLS12}, where $\log p / \log r \approx 1.5$).
 
-\begin{theorem}[Global Prime-Sum Conservation Law]
+\begin{theorem}[Prime-sum conservation law]
 \label{thm:prime-sum}
 Fix an odd prime~$r$, a subgroup $H \le \F_r^\times$ of order~$d$ and index $m := (r - 1)/d \ge 2$, and a list length $M \in [1, r)$. For each prime $p \ne r$ with $p \bmod r \in H$, let $K_{\mathrm{coll}}(p)$ be the number of unordered pairs of distinct $H$-cosets whose periods $T_H(C) \in \F_p$ coincide modulo~$p$, and set $\bar{q}(p) := \frac{2 K_{\mathrm{coll}}(p)}{m(m - 1)}$. Then:
 \begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
@@ -492,13 +492,13 @@ For the density claims in~(iii), character orthogonality on the $m$ characters $
 \end{proof}
 
 %======================================================================
-\section{Fourier Support Floor and Plain Elliptic-Curve Obstruction}
+\section{Fourier support and elliptic curves}
 \label{app:barriers}
 %======================================================================
 
 Two concise obstructions explain why rational-series orbit batching stops at $\Otilde(r^{1/3})$ without preprocessing and why non-pairing elliptic curves resist this technique.
 
-\begin{proposition}[Fourier Support and Denominator Degree Floor]
+\begin{proposition}[Fourier support and denominator degree floor]
 \label{prop:fourier}
 Every nonconstant $H$-invariant map $\Phi: \F_r \to \F_{p^n}$ with Fourier expansion $\Phi(a) = \sum_{\nu \in \F_r} c_\nu g^{\nu a}$ has $|\{\nu \ne 0 : c_\nu \ne 0\}| \ge d$~\cite[Theorem~9]{Gallant10}; for every $a \in \F_r$ and $\beta \in \F_r^\times$, the reduced rational generating function $\sum_{i \ge 0} \Phi(a + i\beta) X^i$ has denominator degree $|\{\nu \in \F_r : c_\nu \ne 0\}| \ge d$.
 \end{proposition}
@@ -507,7 +507,7 @@ Every nonconstant $H$-invariant map $\Phi: \F_r \to \F_{p^n}$ with Fourier expan
 Invariance $\Phi(ha) = \Phi(a)$ forces $c_{h\nu} = c_\nu$ by DFT uniqueness on $\Z/r\Z$, so any nonzero $c_{\nu_0}$ ($\nu_0 \ne 0$) is nonzero across the entire coset $\nu_0 H$ of size~$d$. For $\beta \in \F_r^\times$, the poles $g^{-\nu\beta}$ over $\{\nu : c_\nu \ne 0\}$ are pairwise distinct with nonzero numerators $c_\nu g^{\nu a}$, preventing cancellation.
 \end{proof}
 
-\begin{theorem}[Elliptic-Curve Rational-OGF Barrier]
+\begin{theorem}[Elliptic-curve rational-OGF barrier]
 \label{thm:ec-barrier}
 Let $E/\F_q$ be an elliptic curve, $B \in E(\F_q)$ a point of order~$r$, and $\varphi \in \F_q[E \setminus \{O\}]$ any nonconstant regular function on $E \setminus \{O\}$ with pole order $D_\varphi := -\ord_O(\varphi) \ge 2$ (e.g.\ $D_x = 2$, $D_y = 3$). For any $A \in E(\F_q)$ and $1 \le M \le r$ with $A + [j]B \ne O$ ($0 \le j < M$), every rational series $N(X)/D(X) \in \F_q[[X]]$ ($D(0) = 1$, $\deg D \le k$, $\deg N < k$) matching $\sum_{j=0}^{M-1} \varphi(A + [j]B) X^j \pmod{X^M}$ satisfies
 \[
@@ -523,7 +523,7 @@ Assume $0 \le k < \min(r, M)$ and write $D(X) = \sum_{t=0}^k a_t X^t$ ($a_0 = 1$
 %======================================================================
 {\small
 \begin{thebibliography}{99}
-\setlength{\itemsep}{2pt}
+\setlength{\itemsep}{1.2pt}
 %======================================================================
 
 \bibitem{BD19}
