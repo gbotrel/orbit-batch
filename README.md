@@ -1,7 +1,10 @@
 # A General Cube-Root Discrete Logarithm Attack on Pairing-Based Cryptography
 
 **Author:** Gautam Botrel (`gautam.botrel@zclair.io`)<br>
-**Paper:** [**`paper/orbit-batch.pdf`**](paper/orbit-batch.pdf) (15 pages) · [Plain-text abstract](paper/abstract-eprint.txt) · [Verification suite](scripts/README.md)
+**Paper:** [**IACR ePrint 2026/3546**](https://eprint.iacr.org/2026/3546) · [**`paper/orbit-batch.pdf`**](paper/orbit-batch.pdf) (15 pages) · [Plain-text abstract](paper/abstract-eprint.txt) · [Verification suite](scripts/README.md)
+
+> [!IMPORTANT]
+> **Repository Moved.** Active updates, verification suites, and companion papers (*Uniform $L[1/3]$ Reductions from Discrete Logarithms to Diffie–Hellman* and *Subexponential Subgroup Diffie–Hellman in Finite Fields*) are now maintained in the unified repository [**`github.com/gbotrel/papers`**](https://github.com/gbotrel/papers) ([`orbit-batch/`](https://github.com/gbotrel/papers/tree/main/orbit-batch)). This repository remains archived at its original URL so existing links stay valid.
 
 ---
 
@@ -52,9 +55,9 @@ Compiles [`paper/main.tex`](paper/main.tex) into [`paper/orbit-batch.pdf`](paper
 @misc{Botrel26OrbitBatch,
   author       = {Gautam Botrel},
   title        = {A General Cube-Root Discrete Logarithm Attack on Pairing-Based Cryptography},
+  howpublished = {IACR Cryptology ePrint Archive, Report 2026/3546},
   year         = {2026},
-  howpublished = {Preprint},
-  note         = {\url{https://github.com/gbotrel/orbit-batch}}
+  note         = {\url{https://eprint.iacr.org/2026/3546}}
 }
 ```
 
